@@ -1,7 +1,7 @@
 "use strict";
 
 /* ============================================================
-   RISHI VOICE DJ — THEME-ACCENTED BUTTON & TRUE CONVERSATIONAL MOOD FLOW
+   RISHI VOICE DJ — SMART TRIVIA + VOICE FILTERS + MOOD FLOW
    Connects directly to index.html (#sm, #dock, window.RishiBridge)
    ============================================================ */
 (function initRishiVoiceDJ() {
@@ -107,9 +107,7 @@
   }
 
   /* ------------------------------------------------------------
-   2. DYNAMIC THEME-ACCENTED VOICE DJ WIDGET & ROUND FAB BUTTON
-      The mic symbol is an inline SVG drawn with currentColor, so it
-      always follows the active theme's accent colour (an emoji can't).
+   2. THEME-ACCENTED VOICE DJ WIDGET & ROUND FAB BUTTON
      ------------------------------------------------------------ */
   const style = document.createElement("style");
   style.textContent = `
@@ -192,10 +190,6 @@
       transform: scale(1.08);
       box-shadow: 0 8px 28px rgba(var(--accent-rgb), 0.7), inset 0 0 14px rgba(var(--accent-rgb), 0.35);
     }
-    #rvdj-fab:focus-visible {
-      outline: 2px solid var(--accent-light);
-      outline-offset: 3px;
-    }
     #rvdj-widget.listening #rvdj-fab {
       animation: rvdjGlow 1.1s infinite;
     }
@@ -203,9 +197,6 @@
       0%   { box-shadow: 0 0 0 0 rgba(var(--accent-rgb), 0.8), 0 0 24px rgba(var(--accent-rgb), 0.9); }
       70%  { box-shadow: 0 0 0 16px rgba(var(--accent-rgb), 0), 0 0 32px rgba(var(--accent-rgb), 1); }
       100% { box-shadow: 0 0 0 0 rgba(var(--accent-rgb), 0), 0 0 24px rgba(var(--accent-rgb), 0.9); }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      #rvdj-widget.listening #rvdj-fab { animation: none; }
     }
   `;
   document.head.appendChild(style);
@@ -230,7 +221,7 @@
         </button>
       </div>
       <div id="rvdj-heard">Tap mic &amp; speak</div>
-      <div id="rvdj-reply">Try: "Play a song" or a song name</div>
+      <div id="rvdj-reply">Try: "Play a song" or song name</div>
     </div>
     <button type="button" id="rvdj-fab" title="Rishi Voice DJ" aria-label="Rishi Voice DJ">${MIC_SVG}</button>
   `;
@@ -356,15 +347,10 @@
   }
 
   /* ------------------------------------------------------------
-   5. CONVERSATIONAL MOOD & SMART MATCHING ENGINE
-      "play a song" / "play song" / "play some song"
-          -> asks "What mood are you in?" -> plays a song for that mood
-      any mood (even one not in the list)
-          -> plays a random song
-      a song / movie / director name
-          -> plays it directly, no questions asked
+   5. ADVANCED CONVERSATIONAL ENGINE (Trivia, Filters & Moods)
      ------------------------------------------------------------ */
   let waitingForMood = false;
+  let sessionGreeted = false;
 
   const MOOD_DICTIONARY = {
     happy: ["happy", "joy", "dance", "kuthu", "fun", "upbeat", "festive", "santhosham", "மகிழ்ச்சி", "குத்து"],
@@ -374,7 +360,6 @@
     mass: ["mass", "action", "hero", "energy", "beats", "peppy", "fire", "மாஸ்", "அடிதடி"]
   };
 
-  // lower-case, drop punctuation the recogniser adds ("Play a song." -> "play a song")
   const norm = s => String(s || "")
     .toLowerCase()
     .replace(/[.,!?;:"“”।]+/g, " ")
@@ -384,8 +369,6 @@
   const WAKE_RE = /^(hey\s+rishi|ok\s+rishi|okay\s+rishi|rishi|ஹே\s+ரிஷி|ரிஷி)(\s+|$)/i;
   const stripWake = s => norm(s).replace(WAKE_RE, "").trim();
 
-  // Words that can appear in a "just play something" request. If nothing
-  // else is left after removing them, the request has no song name in it.
   const GENERIC_FILLER = /\b(please|can|could|you|will|would|play|put|on|start|some|any|a|an|one|the|song|songs|music|track|tracks|something|anything|me|for|paattu|paadal|podu|hey|ok|okay|rishi)\b|பாட்டு|பாடல்கள்|பாடல்|போடு|ஒரு|இசை|ரிஷி|ஹே/gi;
 
   function isGenericPlayRequest(text) {
@@ -403,8 +386,6 @@
     return null;
   }
 
-  // Tracks tagged with the mood (by title/director). If none are, use the
-  // whole library so the user always gets a song.
   function moodPool(mood, list) {
     const all = list.map((_, i) => i);
     if (!mood) return all;
@@ -419,13 +400,11 @@
   function pickRandom(pool, list) {
     const bridge = window.RishiBridge;
     const cur = bridge && bridge.getCurrentTrack ? bridge.getCurrentTrack() : null;
-    // avoid repeating the song that is already loaded when there is a choice
     const fresh = cur ? pool.filter(i => list[i].id !== cur.id) : pool;
     const src = fresh.length ? fresh : pool;
     return src[Math.floor(Math.random() * src.length)];
   }
 
-  // Score tracks against a spoken song / movie / director name.
   function scoreTracksByName(queryRaw, list) {
     const cleaned = stripWake(queryRaw)
       .replace(/\b(play|songs?|music|tracks?|by|from|of|the|my|please|podu|paattu|paadal)\b|பாட்டு|பாடல்கள்|பாடல்|போடு/gi, " ")
@@ -465,7 +444,6 @@
     return scored;
   }
 
-  // Best match across all speech-recognition alternatives.
   function bestNameMatch(transcripts, list) {
     let best = null;
     for (const alt of transcripts) {
@@ -489,7 +467,46 @@
       showCard(5000);
     };
 
-    // 1. PLAYER CONTROLS (always available, even mid-conversation)
+    // 1. TRIVIA & SONG DETAILS
+    if (/(tell me about|what song is this|who composed|about this song)/.test(cmd)) {
+      waitingForMood = false;
+      const cur = bridge && bridge.getCurrentTrack ? bridge.getCurrentTrack() : null;
+      if (!cur) {
+        speakRishi("No song is currently playing to give trivia about.");
+        showCard(4000);
+        return;
+      }
+      speakRishi(`This track is titled ${cleanDisplay(cur.title)}, composed or directed by ${cleanDisplay(cur.director)}. Enjoy the music!`);
+      showCard(6000);
+      return;
+    }
+
+    // 2. VOICE SMART FILTERS (e.g. "play AR Rahman songs")
+    if (/play only|play my|filter/i.test(cmd)) {
+      waitingForMood = false;
+      if (/favorites|favourite/i.test(cmd)) {
+        const favIds = jget("rishi_favs", []);
+        const favIdx = list.map((t, i) => i).filter(i => favIds.includes(list[i].id));
+        if (favIdx.length) {
+          const pick = favIdx[Math.floor(Math.random() * favIdx.length)];
+          playAt(pick, `Playing your favourite: ${cleanDisplay(list[pick].title)}`);
+          return;
+        } else {
+          speakRishi("You don't have any favourite songs marked yet.");
+          showCard(4500);
+          return;
+        }
+      }
+
+      const matches = scoreTracksByName(cmd, list);
+      if (matches.length > 0) {
+        const pick = matches[0].idx;
+        playAt(pick, `Playing filtered track: ${cleanDisplay(list[pick].title)}`);
+        return;
+      }
+    }
+
+    // 3. STANDARD PLAYER CONTROLS
     if (/(pause|stop\s+music|stop\s+song|நிறுத்து)/.test(cmd)) {
       waitingForMood = false;
       au.pause();
@@ -529,11 +546,9 @@
       return;
     }
 
-    // 2. WE JUST ASKED "WHAT MOOD?" -> whatever they said is the mood
+    // 4. WAITING FOR MOOD RESPONSE
     if (waitingForMood) {
       waitingForMood = false;
-
-      // if they answered with an exact song name instead, honour that
       const named = bestNameMatch(alts, list);
       if (named && named.score >= 100) {
         playAt(named.idx, `Playing ${cleanDisplay(list[named.idx].title)}`);
@@ -542,38 +557,40 @@
 
       const mood = alts.map(detectMood).find(Boolean) || null;
       const pick = pickRandom(moodPool(mood, list), list);
-      playAt(pick, mood ? `Playing a ${mood} song for you!` : "Here's a random song for your mood!");
+      playAt(
+        pick,
+        mood
+          ? (isTa ? `உங்கள் மனநிலைக்கு ஏற்ற பாடல்: ${cleanDisplay(list[pick].title)}` : `Playing a ${mood} song: ${cleanDisplay(list[pick].title)}`)
+          : (isTa ? `உங்களுக்காக ஒரு பாடல்: ${cleanDisplay(list[pick].title)}` : `Playing a random song: ${cleanDisplay(list[pick].title)}`)
+      );
       return;
     }
 
-    // 3. "PLAY A SONG" / "PLAY SONG" / "PLAY SOME SONG" -> ASK THE MOOD
+    // 5. "PLAY A SONG" / "PLAY SONG" / "PLAY SOME SONG" -> ASK "WHAT MOOD?"
     if (alts.some(isGenericPlayRequest)) {
       waitingForMood = true;
       speakRishi(
-        isTa ? "நிச்சயமாக! உங்கள் மனநிலை என்ன? மகிழ்ச்சி, சோகம், காதல், அமைதி, அல்லது மாஸ்?"
-             : "Sure! What mood are you in? Happy, sad, romantic, chill, or mass?",
-        () => setTimeout(startListening, 600)
+        isTa ? "என்ன மனநிலை?" : "What mood?",
+        () => setTimeout(startListening, 500)
       );
       showCard(6000);
       return;
     }
 
-    // 4. A SONG / MOVIE / DIRECTOR NAME -> PLAY IT DIRECTLY
+    // 6. SONG / DIRECTOR MATCH
     const named = bestNameMatch(alts, list);
     if (named && named.score >= 60) {
       playAt(named.idx, `Playing ${cleanDisplay(list[named.idx].title)}`);
       return;
     }
 
-    // 5. A MOOD WORD IN A FULL REQUEST ("play happy songs")
     const mood = alts.map(detectMood).find(Boolean) || null;
     if (mood) {
       const pick = pickRandom(moodPool(mood, list), list);
-      playAt(pick, `Playing a ${mood} song for you!`);
+      playAt(pick, `Playing a ${mood} song: ${cleanDisplay(list[pick].title)}`);
       return;
     }
 
-    // 6. WEAK NAME MATCH, OTHERWISE A RANDOM SONG
     if (named) {
       playAt(named.idx, `Playing ${cleanDisplay(list[named.idx].title)}`);
       return;
@@ -583,7 +600,7 @@
   }
 
   /* ------------------------------------------------------------
-   6. SPEECH RECOGNITION TRIGGER
+   6. SPEECH RECOGNITION TRIGGER WITH TIME GREETING
      ------------------------------------------------------------ */
   let recognition = null;
   let isListening = false;
@@ -594,11 +611,16 @@
     if (recognition) {
       const r = recognition;
       recognition = null;
-      // detach first: abort() fires a late "aborted" error that used to
-      // reset the mood prompt and overwrite the reply text
       r.onstart = r.onresult = r.onerror = r.onend = null;
       try { r.abort(); } catch (_) {}
     }
+  }
+
+  function getTimeBasedGreeting() {
+    const hour = new Date().getHours();
+    if (hour < 12) return "Good morning! Ready for some music?";
+    if (hour < 17) return "Good afternoon! What should we play?";
+    return "Good evening! Ready for some chill tracks?";
   }
 
   function startListening() {
@@ -609,6 +631,14 @@
     }
     if (isListening) {
       stopListening();
+      return;
+    }
+
+    // Time-aware greeting on first tap of session
+    if (!sessionGreeted) {
+      sessionGreeted = true;
+      speakRishi(getTimeBasedGreeting(), () => setTimeout(startListening, 500));
+      showCard(4000);
       return;
     }
 
@@ -628,7 +658,7 @@
       isListening = true;
       widget.classList.add("listening");
       $("rvdj-heard").textContent = lang === "ta-IN" ? "🎙️ கேட்கிறேன்..." : "🎙️ Listening...";
-      $("rvdj-reply").textContent = waitingForMood ? "Tell me your mood (happy, sad...)" : "Say a song name or 'Play a song'";
+      $("rvdj-reply").textContent = waitingForMood ? "What mood? (happy, sad, chill...)" : "Say song name or 'Play a song'";
       showCard();
     };
 
