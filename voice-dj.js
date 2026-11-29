@@ -29,7 +29,7 @@
   if (!au) return;
 
   /* ------------------------------------------------------------
-   1. TAMIL -> ENGLISH PHONETIC TRANSLITERATION & CLEANERS
+1. TAMIL -> ENGLISH PHONETIC TRANSLITERATION & CLEANERS
      ------------------------------------------------------------ */
   const TAMIL_VOWELS = {
     "அ": "a", "ஆ": "aa", "இ": "i", "ஈ": "ee", "உ": "u", "ஊ": "oo",
@@ -107,7 +107,7 @@
   }
 
   /* ------------------------------------------------------------
-   2. THEME-ACCENTED VOICE DJ WIDGET & ROUND FAB BUTTON
+2. THEME-ACCENTED VOICE DJ WIDGET & ROUND FAB BUTTON
      ------------------------------------------------------------ */
   const style = document.createElement("style");
   style.textContent = `
@@ -134,10 +134,10 @@
       max-width: 290px;
       padding: 11px 14px;
       border-radius: 18px;
-      background: linear-gradient(145deg, var(--card-light), var(--card));
-      border: 1px solid rgba(var(--accent-rgb), 0.5);
-      box-shadow: 0 10px 30px var(--shadow), 0 0 22px rgba(var(--accent-rgb), 0.35);
-      color: var(--text);
+      background: linear-gradient(145deg, var(--card-light, #111b33), var(--card, #0a1122));
+      border: 1px solid rgba(var(--accent-rgb, 0,210,255), 0.55);
+      box-shadow: 0 10px 30px var(--shadow, rgba(0,0,0,0.45)), 0 0 22px rgba(var(--accent-rgb, 0,210,255), 0.35);
+      color: var(--text, #ffffff);
       font-size: 12px;
     }
     #rvdj-card.open { display: flex; }
@@ -150,53 +150,54 @@
       font-size: 11px;
       letter-spacing: .6px;
       text-transform: uppercase;
-      color: var(--accent-light);
+      color: var(--accent, #00d2ff);
     }
     .rvdj-lang-pill {
-      border: 1px solid rgba(var(--accent-rgb), 0.5);
-      background: rgba(var(--accent-rgb), 0.18);
-      color: var(--accent-light);
+      border: 1px solid rgba(var(--accent-rgb, 0,210,255), 0.55);
+      background: rgba(var(--accent-rgb, 0,210,255), 0.18);
+      color: var(--accent, #00d2ff);
       border-radius: 999px;
       padding: 2px 8px;
       font-size: 10px;
       font-weight: 700;
       cursor: pointer;
     }
-    #rvdj-heard { color: var(--muted); font-style: italic; overflow-wrap: anywhere; }
-    #rvdj-reply { color: var(--text); font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+    #rvdj-heard { color: var(--muted, #94a3b8); font-style: italic; overflow-wrap: anywhere; }
+    #rvdj-reply { color: var(--text, #ffffff); font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
     #rvdj-fab {
       pointer-events: auto;
       width: 54px;
       height: 54px;
       border-radius: 50%;
-      border: 2px solid rgba(var(--accent-rgb), 0.85);
-      background: linear-gradient(145deg, var(--card-light), var(--card));
-      color: var(--accent-light);
+      border: 2px solid var(--accent, #00d2ff);
+      background: linear-gradient(145deg, var(--card-light, #111b33), var(--card, #0a1122));
+      color: var(--accent, #00d2ff);
       display: grid;
       place-items: center;
       cursor: pointer;
       flex: none;
       padding: 0;
-      box-shadow: 0 6px 20px rgba(var(--accent-rgb), 0.45), inset 0 0 12px rgba(var(--accent-rgb), 0.25);
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: 0 6px 20px rgba(var(--accent-rgb, 0,210,255), 0.45), inset 0 0 12px rgba(var(--accent-rgb, 0,210,255), 0.25);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, color 0.2s ease, border-color 0.2s ease;
     }
     #rvdj-fab svg {
       width: 26px;
       height: 26px;
       display: block;
-      filter: drop-shadow(0 0 5px rgba(var(--accent-rgb), 0.85));
+      stroke: var(--accent, #00d2ff);
+      filter: drop-shadow(0 0 5px rgba(var(--accent-rgb, 0,210,255), 0.85));
     }
     #rvdj-fab:hover {
       transform: scale(1.08);
-      box-shadow: 0 8px 28px rgba(var(--accent-rgb), 0.7), inset 0 0 14px rgba(var(--accent-rgb), 0.35);
+      box-shadow: 0 8px 28px rgba(var(--accent-rgb, 0,210,255), 0.7), inset 0 0 14px rgba(var(--accent-rgb, 0,210,255), 0.35);
     }
     #rvdj-widget.listening #rvdj-fab {
       animation: rvdjGlow 1.1s infinite;
     }
     @keyframes rvdjGlow {
-      0%   { box-shadow: 0 0 0 0 rgba(var(--accent-rgb), 0.8), 0 0 24px rgba(var(--accent-rgb), 0.9); }
-      70%  { box-shadow: 0 0 0 16px rgba(var(--accent-rgb), 0), 0 0 32px rgba(var(--accent-rgb), 1); }
-      100% { box-shadow: 0 0 0 0 rgba(var(--accent-rgb), 0), 0 0 24px rgba(var(--accent-rgb), 0.9); }
+      0%   { box-shadow: 0 0 0 0 rgba(var(--accent-rgb, 0,210,255), 0.8), 0 0 24px rgba(var(--accent-rgb, 0,210,255), 0.9); }
+      70%  { box-shadow: 0 0 0 16px rgba(var(--accent-rgb, 0,210,255), 0), 0 0 32px rgba(var(--accent-rgb, 0,210,255), 1); }
+      100% { box-shadow: 0 0 0 0 rgba(var(--accent-rgb, 0,210,255), 0), 0 0 24px rgba(var(--accent-rgb, 0,210,255), 0.9); }
     }
   `;
   document.head.appendChild(style);
@@ -239,7 +240,7 @@
   }
 
   /* ------------------------------------------------------------
-   3. VOICE SYNTHESIS (LADIES / MALE)
+3. VOICE SYNTHESIS (LADIES / MALE)
      ------------------------------------------------------------ */
   let cachedVoices = [];
   function loadVoices() {
@@ -310,7 +311,7 @@
   }
 
   /* ------------------------------------------------------------
-   4. AUTOMATIC SYNCED LYRICS
+4. AUTOMATIC SYNCED LYRICS
      ------------------------------------------------------------ */
   const fetchedIds = new Set();
   function setLyricsStatus(msg) {
@@ -347,7 +348,7 @@
   }
 
   /* ------------------------------------------------------------
-   5. ADVANCED CONVERSATIONAL ENGINE (Trivia, Filters & Moods)
+5. ADVANCED CONVERSATIONAL ENGINE (Trivia, Filters & Moods)
      ------------------------------------------------------------ */
   let waitingForMood = false;
   let sessionGreeted = false;
@@ -600,7 +601,7 @@
   }
 
   /* ------------------------------------------------------------
-   6. SPEECH RECOGNITION TRIGGER WITH TIME GREETING
+6. SPEECH RECOGNITION TRIGGER WITH TIME GREETING
      ------------------------------------------------------------ */
   let recognition = null;
   let isListening = false;
