@@ -839,8 +839,8 @@ body.compact #rvdj-widget { bottom:calc(90px + env(safe-area-inset-bottom)); }
         <span class="rvdj-badge" id="rvdj-mode-badge">ADVANCED ONLINE</span>
       </div>
     </div>
-    <div id="rvdj-heard">Double-tap AirPods or tap mic</div>
-    <div id="rvdj-reply">Online: Advanced AI (songs, moods, smart queue) • Offline: Normal (1=Play/Pause, 2=Next, 3=Prev)</div>
+    <div id="rvdj-heard">Tap mic to speak</div>
+    <div id="rvdj-reply">Online: Advanced AI (songs, moods, smart queue) • Offline: Normal</div>
   </div>
   <button type="button" id="rvdj-fab" title="Rishi Voice DJ">🎙️</button>
 </div>
@@ -893,7 +893,7 @@ body.compact #rvdj-widget { bottom:calc(90px + env(safe-area-inset-bottom)); }
       <input type="checkbox" class="sw" id="shakeSkip">
     </div>
 
-    <h3>🎧 AirPods &amp; Dual-Mode Voice DJ</h3>
+    <h3>🎧 Voice DJ &amp; Audio</h3>
     <div class="set">
       <label>DJ Voice (Ladies / Gents)</label>
       <select id="djGenderSelect">
@@ -908,16 +908,9 @@ body.compact #rvdj-widget { bottom:calc(90px + env(safe-area-inset-bottom)); }
         <option value="ta-IN">Tamil (தமிழ்)</option>
       </select>
     </div>
-    <div class="set">
-      <label>AirPods / Earbud Trigger</label>
-      <select id="earbudGestureSelect">
-        <option value="double">Double-Tap (Pause → Play)</option>
-        <option value="triple">Triple-Tap (Previous Track)</option>
-      </select>
-    </div>
     <div class="lyrics-settings-box">
       <div class="sb" id="offlineModelStatus" style="margin-bottom:8px;font-weight:700;line-height:1.5">
-        ✅ Original Studio Sound Active (24-Hour Background Keep-Alive Enabled)
+        ✅ Zero-Delay Studio AirPods Audio Active (Instant Single-Tap Play/Pause)
       </div>
       <div class="row" style="flex-wrap:wrap">
         <button type="button" class="btn pri" id="testVoiceBtn" style="padding:8px 14px;font-size:13px">
@@ -1233,7 +1226,6 @@ const DEF = {
   autoLyrics: true,
   voiceGender: "female",
   voiceLang: "en-US",
-  earbudGesture: "double",
   autoplay: true,
   gapless: false,
   crossfade: 0,
@@ -1983,7 +1975,7 @@ $("q").oninput = render;
 $("dir").onchange = render;
 $("viewBtn").onclick = () => { set({ view: st.view === "grid" ? "list" : "grid" }); render(); };
 
-/* 9. PLAYBACK ENGINE (PURE HARDWARE AUDIO + 24-HOUR BACKGROUND KEEP-ALIVE) */
+/* 9. PLAYBACK ENGINE (PURE HARDWARE AUDIO + ZERO-DELAY AIRPODS SINGLE-TAP) */
 let pre = null;
 let wakeLock = null;
 let userPaused = true;
@@ -2060,13 +2052,18 @@ async function load(i, preUrl) {
     if (!r || !r.blob) return false;
     u = URL.createObjectURL(r.blob);
   }
+  
+  // Cleanly flush previous buffer instantly to prevent Bluetooth "struck" clicks/stutters
+  au.pause();
   if (url) URL.revokeObjectURL(url);
   url = u;
   cur = i;
   au.src = u;
+  au.load();
   au.preservesPitch = true;
   au.playbackRate = +st.speed || 1;
   baseVol();
+
   $("dT").textContent = t.title;
   $("dS").textContent = t.director;
   $("bar").value = 0;
@@ -2219,13 +2216,7 @@ $("repBtn").onclick = () => {
   sync();
 };
 
-/* MEDIA SESSION WITH ARTWORK + AIRPODS / boAt EARBUD GESTURE */
-let lastEarbudTap = 0;
-
-function triggerVoiceFromEarbud() {
-  if (typeof startHybridVoiceDj === "function") startHybridVoiceDj(false);
-}
-
+/* DIRECT ZERO-DELAY AIRPODS / BLUETOOTH MEDIA SESSION (SINGLE-TAP PLAY/PAUSE) */
 function media(t) {
   if (!("mediaSession" in navigator)) return;
   const icon192 = mediaArtDataUrl || new URL("./icon-192.png", location.href).href;
@@ -2241,37 +2232,22 @@ function media(t) {
     ]
   });
 
-  const handleEarbudPlayPause = action => {
-    if (st.earbudGesture === "double") {
-      const now = Date.now();
-      if (now - lastEarbudTap < 1500) {
-        lastEarbudTap = 0;
-        triggerVoiceFromEarbud();
-        return;
+  const handlers = {
+    play: () => { userPaused = false; play(); },
+    pause: () => { pause(); },
+    stop: () => { pause(); },
+    nexttrack: () => { userPaused = false; go(1); },
+    previoustrack: () => { userPaused = false; prevTrack(); },
+    seekto: e => {
+      if (e.seekTime != null && isFinite(e.seekTime)) {
+        au.currentTime = e.seekTime;
+        syncMediaPosition();
       }
-      lastEarbudTap = now;
     }
-    action();
   };
 
-  const handleEarbudPrev = () => {
-    if (st.earbudGesture === "triple") {
-      triggerVoiceFromEarbud();
-      return;
-    }
-    prevTrack();
-  };
-
-  const h = {
-    play: () => handleEarbudPlayPause(play),
-    pause: () => handleEarbudPlayPause(pause),
-    nexttrack: () => go(1),
-    previoustrack: handleEarbudPrev,
-    seekto: e => { au.currentTime = e.seekTime; syncMediaPosition(); }
-  };
-
-  for (const k in h) {
-    try { navigator.mediaSession.setActionHandler(k, h[k]); } catch (_) {}
+  for (const action in handlers) {
+    try { navigator.mediaSession.setActionHandler(action, handlers[action]); } catch (_) {}
   }
 }
 
@@ -2403,9 +2379,6 @@ $("files").onchange = async e => {
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let isListening = false;
 let onlineRec = null;
-let offlineMicStream = null;
-let offlineAudioCtx = null;
-let offlineRafId = null;
 
 let cachedVoices = [];
 function loadVoices() {
@@ -2473,9 +2446,6 @@ function stopAllVoiceListeners() {
   $("rvdj-widget").classList.remove("listening");
   $("mic").classList.remove("on");
   if (onlineRec) { try { onlineRec.abort(); } catch (_) {} onlineRec = null; }
-  if (offlineRafId) { cancelAnimationFrame(offlineRafId); offlineRafId = null; }
-  if (offlineAudioCtx) { try { offlineAudioCtx.close(); } catch (_) {} offlineAudioCtx = null; }
-  if (offlineMicStream) { offlineMicStream.getTracks().forEach(t => t.stop()); offlineMicStream = null; }
 }
 
 const MOOD_KEYWORDS = {
@@ -2524,7 +2494,7 @@ function findSongsByVoice(rawQuery) {
 
     if (qSkel && tSkel === qSkel) score += 120;
     else if (qSkel && tSkel.includes(qSkel) && qSkel.length >= 3) score += 85;
-    else if (tSkel && qSkel.includes(tSkel) && tSkel.length >= 3) score += 80;
+    else if (tSkel && qSkel.includes(tSkel) && qSkel.length >= 3) score += 80;
     if (qSkel && dSkel && (dSkel.includes(qSkel) || qSkel.includes(dSkel)) && qSkel.length >= 3) score += 90;
 
     words.forEach(w => {
@@ -2712,108 +2682,6 @@ async function handleAdvancedOnlineCommand(alts) {
   }
 }
 
-/* NORMAL OFFLINE MODE */
-async function executeNormalOfflineCommand(syllables, wasPlaying) {
-  if (syllables <= 0) {
-    $("rvdj-reply").textContent = "No voice detected. Double-tap AirPods or tap mic and speak.";
-    showDjCard(3500);
-    if (wasPlaying) play();
-    return;
-  }
-
-  if (syllables === 1) {
-    if (wasPlaying) {
-      pause();
-      speakDj("Music paused.");
-    } else {
-      speakDj("Playing music.", () => play());
-    }
-    showDjCard(4000);
-  } else if (syllables === 2) {
-    await go(1);
-    const t = tracks[cur];
-    speakDj(t ? `Playing next: ${cleanDisplay(t.title)}` : "Skipping to next song.");
-    showDjCard(4500);
-  } else if (syllables === 3) {
-    prevTrack();
-    speakDj("Playing previous song.");
-    showDjCard(4500);
-  } else {
-    if (!tracks.length) {
-      speakDj("Your library is empty. Please import songs first.");
-      showDjCard(4500);
-      return;
-    }
-    const rnd = Math.floor(Math.random() * tracks.length);
-    speakDj(`Playing ${cleanDisplay(tracks[rnd].title)}`, async () => {
-      if (await load(rnd)) await play();
-    });
-    showDjCard(5000);
-  }
-}
-
-async function startNormalOfflineListener(wasPlaying) {
-  try {
-    offlineMicStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    offlineAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const source = offlineAudioCtx.createMediaStreamSource(offlineMicStream);
-    const analyser = offlineAudioCtx.createAnalyser();
-    analyser.fftSize = 512;
-    source.connect(analyser);
-
-    const data = new Uint8Array(analyser.frequencyBinCount);
-    isListening = true;
-    $("rvdj-widget").classList.add("listening");
-    $("mic").classList.add("on");
-    $("rvdj-heard").textContent = "🎧 Normal Offline Mode (1=Play/Pause • 2=Next • 3=Prev • 4+=Random)";
-    $("rvdj-reply").textContent = "Speak into your AirPods or mic now...";
-    showDjCard();
-
-    let syllables = 0;
-    let inVoicePeak = false;
-    let lastVoiceTime = Date.now();
-    const startTime = Date.now();
-
-    const detectLoop = () => {
-      if (!isListening) return;
-      analyser.getByteTimeDomainData(data);
-
-      let sum = 0;
-      for (let i = 0; i < data.length; i++) {
-        const v = (data[i] - 128) / 128;
-        sum += v * v;
-      }
-      const rms = Math.sqrt(sum / data.length);
-      const now = Date.now();
-
-      if (rms > 0.045) {
-        lastVoiceTime = now;
-        if (!inVoicePeak) {
-          inVoicePeak = true;
-          syllables++;
-          $("rvdj-heard").textContent = `Offline detected ${syllables} beat(s)...`;
-        }
-      } else if (rms < 0.025) {
-        inVoicePeak = false;
-      }
-
-      if ((syllables > 0 && now - lastVoiceTime > 1100) || (now - startTime > 5000)) {
-        stopAllVoiceListeners();
-        executeNormalOfflineCommand(syllables, wasPlaying);
-        return;
-      }
-      offlineRafId = requestAnimationFrame(detectLoop);
-    };
-
-    detectLoop();
-  } catch (err) {
-    stopAllVoiceListeners();
-    $("rvdj-reply").textContent = "Microphone blocked: " + err.message;
-    showDjCard(5000);
-    if (wasPlaying) play();
-  }
-}
-
 /* UNIFIED HYBRID ENTRYPOINT */
 function startHybridVoiceDj(targetSearchBar = false) {
   if (isListening) {
@@ -2830,7 +2698,8 @@ function startHybridVoiceDj(targetSearchBar = false) {
   try { window.speechSynthesis.cancel(); } catch (_) {}
 
   if (!navigator.onLine || !SR) {
-    startNormalOfflineListener(wasPlaying);
+    alert("Voice recognition requires internet access or Google Chrome.");
+    if (wasPlaying) play();
     return;
   }
 
@@ -2845,7 +2714,7 @@ function startHybridVoiceDj(targetSearchBar = false) {
     $("rvdj-widget").classList.add("listening");
     $("mic").classList.add("on");
     if (!targetSearchBar) {
-      $("rvdj-heard").textContent = st.voiceLang === "ta-IN" ? "🎧 கேட்கிறேன்..." : "🎧 Listening via AirPods / Mic...";
+      $("rvdj-heard").textContent = st.voiceLang === "ta-IN" ? "🎧 கேட்கிறேன்..." : "🎧 Listening...";
       $("rvdj-reply").textContent = "Say a song, music director, mood, or 'show lyrics'";
       showDjCard();
     } else {
@@ -2874,14 +2743,9 @@ function startHybridVoiceDj(targetSearchBar = false) {
   onlineRec.onerror = err => {
     stopAllVoiceListeners();
     $("q").placeholder = "Search songs or directors...";
-    if (err.error === "network") {
-      updateNetworkModeBadge();
-      startNormalOfflineListener(wasPlaying);
-      return;
-    }
     $("rvdj-reply").textContent = err.error === "not-allowed"
       ? "Allow microphone access in Chrome."
-      : "Didn't catch that. Double-tap AirPods or tap mic again.";
+      : "Didn't catch that. Tap mic again.";
     showDjCard(4500);
     if (wasPlaying) play();
   };
@@ -2898,7 +2762,7 @@ function startHybridVoiceDj(targetSearchBar = false) {
     onlineRec.start();
   } catch (_) {
     stopAllVoiceListeners();
-    startNormalOfflineListener(wasPlaying);
+    if (wasPlaying) play();
   }
 }
 
@@ -2935,7 +2799,7 @@ function sync() {
     ["theme", "theme"], ["shakeSkip", "shakeSkip"],
     ["showLyrics", "showLyrics"], ["autoLyricsToggle", "autoLyrics"],
     ["djGenderSelect", "voiceGender"], ["djLangSelect", "voiceLang"],
-    ["earbudGestureSelect", "earbudGesture"], ["autoplay", "autoplay"],
+    ["autoplay", "autoplay"],
     ["gapless", "gapless"], ["cf", "crossfade"], ["vol", "volume"],
     ["spd", "speed"], ["remember", "remember"], ["shuffle", "shuffle"],
     ["repeat", "repeat"], ["sort", "sort"], ["view", "view"],
@@ -2956,7 +2820,6 @@ bind("showLyrics", "showLyrics");
 bind("autoLyricsToggle", "autoLyrics");
 bind("djGenderSelect", "voiceGender");
 bind("djLangSelect", "voiceLang");
-bind("earbudGestureSelect", "earbudGesture");
 bind("autoplay", "autoplay");
 bind("gapless", "gapless");
 bind("cf", "crossfade", Number, "input");
