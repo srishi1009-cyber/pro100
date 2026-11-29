@@ -898,5 +898,7 @@ initDB().then(async function () {
 
     function currentTrack() { return currentTrackIndex >= 0 ? tracks[currentTrackIndex] : null; }
     
-    updateDashboard();
+    if (typeof updateDashboard === "function") {
+        updateDashboard();
+    }
 })();
