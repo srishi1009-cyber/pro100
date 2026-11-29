@@ -2494,7 +2494,7 @@ function findSongsByVoice(rawQuery) {
 
     if (qSkel && tSkel === qSkel) score += 120;
     else if (qSkel && tSkel.includes(qSkel) && qSkel.length >= 3) score += 85;
-    else if (tSkel && qSkel.includes(tSkel) && qSkel.length >= 3) score += 80;
+    else if (tSkel && qSkel.includes(tSkel) && tSkel.length >= 3) score += 80;
     if (qSkel && dSkel && (dSkel.includes(qSkel) || qSkel.includes(dSkel)) && qSkel.length >= 3) score += 90;
 
     words.forEach(w => {
