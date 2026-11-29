@@ -453,7 +453,9 @@ input[type=range] { accent-color:var(--accent); flex:1; width:100%; }
   margin-bottom:10px;
 }
 
-/* FLOATING BLUE GLOSSY RISHI VOICE DJ */
+/* FLOATING THEME-ACCENTED RISHI VOICE DJ
+   Every colour comes from --accent / --rgb, so the card, ring, glow and the
+   mic symbol all follow the accent colour chosen in Settings. */
 #rvdj-widget {
   position:fixed;
   right:14px;
@@ -476,10 +478,12 @@ body.compact #rvdj-widget { bottom:calc(90px + env(safe-area-inset-bottom)); }
   max-width:305px;
   padding:11px 14px;
   border-radius:18px;
-  background:linear-gradient(145deg,#172641,#0b1525);
-  border:1px solid rgba(101,197,255,.42);
-  box-shadow:0 10px 30px rgba(0,0,0,.55),0 0 22px rgba(29,114,254,.45);
-  color:#f5f9ff;
+  background:var(--glass);
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+  border:1px solid rgba(var(--rgb),.5);
+  box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 22px rgba(var(--rgb),.35);
+  color:var(--text);
   font-size:12px;
 }
 #rvdj-card.open { display:flex; }
@@ -493,7 +497,7 @@ body.compact #rvdj-widget { bottom:calc(90px + env(safe-area-inset-bottom)); }
   font-size:11px;
   letter-spacing:.6px;
   text-transform:uppercase;
-  color:#65c5ff;
+  color:var(--accent);
 }
 .rvdj-actions {
   display:flex;
@@ -501,9 +505,9 @@ body.compact #rvdj-widget { bottom:calc(90px + env(safe-area-inset-bottom)); }
   gap:5px;
 }
 .rvdj-lang-pill {
-  border:1px solid rgba(101,197,255,.45);
-  background:rgba(29,114,254,.28);
-  color:#fff;
+  border:1px solid rgba(var(--rgb),.5);
+  background:rgba(var(--rgb),.18);
+  color:var(--accent);
   border-radius:999px;
   padding:2px 7px;
   font-size:10px;
@@ -513,7 +517,7 @@ body.compact #rvdj-widget { bottom:calc(90px + env(safe-area-inset-bottom)); }
 .rvdj-badge {
   border:1px solid rgba(34,197,94,.45);
   background:rgba(34,197,94,.2);
-  color:#86efac;
+  color:#22c55e;
   border-radius:999px;
   padding:2px 7px;
   font-size:10px;
@@ -522,33 +526,48 @@ body.compact #rvdj-widget { bottom:calc(90px + env(safe-area-inset-bottom)); }
 .rvdj-badge.offline {
   border-color:rgba(250,204,21,.45);
   background:rgba(250,204,21,.18);
-  color:#fde047;
+  color:#eab308;
 }
-#rvdj-heard { color:#9bb3d4; font-style:italic; overflow-wrap:anywhere; }
-#rvdj-reply { color:#fff; font-weight:700; line-height:1.4; overflow-wrap:anywhere; }
+#rvdj-heard { color:var(--mut); font-style:italic; overflow-wrap:anywhere; }
+#rvdj-reply { color:var(--text); font-weight:700; line-height:1.4; overflow-wrap:anywhere; }
 
 #rvdj-fab {
   pointer-events:auto;
   width:56px;
   height:56px;
+  padding:0;
   border-radius:50%;
-  border:1px solid rgba(101,197,255,.55);
-  background:linear-gradient(135deg,#65c5ff,#1d72fe,#0755d9);
-  color:#fff;
-  font-size:23px;
+  border:2px solid rgba(var(--rgb),.85);
+  background:linear-gradient(145deg,var(--card),var(--bg));
+  color:var(--accent);
   display:grid;
   place-items:center;
   cursor:pointer;
   flex:none;
-  box-shadow:0 6px 22px rgba(29,114,254,.65),inset 0 1px 2px rgba(255,255,255,.5);
+  box-shadow:0 6px 20px rgba(var(--rgb),.45),inset 0 0 12px rgba(var(--rgb),.25);
+  transition:transform .2s ease,box-shadow .2s ease;
 }
+#rvdj-fab svg {
+  width:26px;
+  height:26px;
+  display:block;
+  filter:drop-shadow(0 0 5px rgba(var(--rgb),.85));
+}
+#rvdj-fab:hover {
+  transform:scale(1.08);
+  box-shadow:0 8px 28px rgba(var(--rgb),.7),inset 0 0 14px rgba(var(--rgb),.35);
+}
+#rvdj-fab:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
 #rvdj-widget.listening #rvdj-fab {
   animation:rvdjGlow 1.1s infinite;
 }
 @keyframes rvdjGlow {
-  0%   { box-shadow:0 0 0 0 rgba(101,197,255,.8),0 0 24px rgba(29,114,254,.85); }
-  70%  { box-shadow:0 0 0 16px rgba(101,197,255,0),0 0 28px rgba(29,114,254,.9); }
-  100% { box-shadow:0 0 0 0 rgba(101,197,255,0),0 0 24px rgba(29,114,254,.85); }
+  0%   { box-shadow:0 0 0 0 rgba(var(--rgb),.8),0 0 24px rgba(var(--rgb),.85); }
+  70%  { box-shadow:0 0 0 16px rgba(var(--rgb),0),0 0 28px rgba(var(--rgb),.9); }
+  100% { box-shadow:0 0 0 0 rgba(var(--rgb),0),0 0 24px rgba(var(--rgb),.85); }
+}
+@media (prefers-reduced-motion:reduce) {
+  #rvdj-widget.listening #rvdj-fab { animation:none; }
 }
 
 /* MODALS */
@@ -842,7 +861,14 @@ body.compact #rvdj-widget { bottom:calc(90px + env(safe-area-inset-bottom)); }
     <div id="rvdj-heard">Tap mic to speak</div>
     <div id="rvdj-reply">Online: Advanced AI (songs, moods, smart queue) • Offline: Normal</div>
   </div>
-  <button type="button" id="rvdj-fab" title="Rishi Voice DJ">🎙️</button>
+  <button type="button" id="rvdj-fab" title="Rishi Voice DJ" aria-label="Rishi Voice DJ">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="9" y="2" width="6" height="12" rx="3"></rect>
+      <path d="M5 11a7 7 0 0 0 14 0"></path>
+      <line x1="12" y1="18" x2="12" y2="22"></line>
+      <line x1="8" y1="22" x2="16" y2="22"></line>
+    </svg>
+  </button>
 </div>
 
 <!-- BOTTOM PLAYER -->
@@ -2052,7 +2078,7 @@ async function load(i, preUrl) {
     if (!r || !r.blob) return false;
     u = URL.createObjectURL(r.blob);
   }
-  
+
   // Cleanly flush previous buffer instantly to prevent Bluetooth "struck" clicks/stutters
   au.pause();
   if (url) URL.revokeObjectURL(url);
@@ -2380,6 +2406,10 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let isListening = false;
 let onlineRec = null;
 
+/* Conversation state: "play a song" -> asks "What mood?" -> next answer is the mood */
+let waitingForMood = false;
+let sessionGreeted = false;
+
 let cachedVoices = [];
 function loadVoices() {
   if (!("speechSynthesis" in window)) return;
@@ -2445,15 +2475,42 @@ function stopAllVoiceListeners() {
   isListening = false;
   $("rvdj-widget").classList.remove("listening");
   $("mic").classList.remove("on");
-  if (onlineRec) { try { onlineRec.abort(); } catch (_) {} onlineRec = null; }
+  if (onlineRec) {
+    const r = onlineRec;
+    onlineRec = null;
+    // detach first: abort() fires a late "aborted" error that used to reset the
+    // mood question, overwrite the reply and even resume paused music
+    r.onstart = r.onresult = r.onerror = r.onend = null;
+    try { r.abort(); } catch (_) {}
+  }
 }
 
+/* ---- mood engine ---- */
 const MOOD_KEYWORDS = {
   romantic: ["love", "kadhal", "kaadhal", "kanave", "munbe", "vaseegara", "nenjukkul", "ennai", "anbe", "uyire", "heart", "mazhai", "rain", "poove", "thuli"],
   energetic: ["kuthu", "vaathi", "arabic", "verithanam", "mass", "beat", "dance", "party", "workout", "gym", "beast", "vikram", "rowdy", "fire", "adchi", "bloody"],
   chill: ["bgm", "theme", "night", "sleep", "relax", "calm", "flute", "piano", "instrumental", "soul", "peace", "breeze", "melody", "soft"],
-  sad: ["sad", "pain", "po", "piriyadha", "kanne", "amma", "alone", "miss", "broken", "tear", "sogam", "marakkavillai"]
+  sad: ["sad", "pain", "po", "piriyadha", "kanne", "amma", "alone", "miss", "broken", "tear", "sogam", "marakkavillai"],
+  happy: ["happy", "joy", "santhosham", "kondattam", "festive", "fun", "upbeat", "dance", "kuthu", "vaathi", "arabic"],
+  mass: ["mass", "action", "hero", "beast", "vikram", "rowdy", "fire", "verithanam", "adchi", "bloody"]
 };
+
+/* what the user may SAY for each mood (English + Tamil) */
+const MOOD_REGEX = [
+  { key: "happy",     rx: /(happy|joy|festive|upbeat|santhosham|மகிழ்ச்சி)/ },
+  { key: "mass",      rx: /(mass|action|hero|energy|peppy|மாஸ்|அடிதடி)/ },
+  { key: "romantic",  rx: /(romantic|love|rainy|rain|date|heart|kadhal|melody|காதல்|மெலடி)/ },
+  { key: "energetic", rx: /(energetic|workout|gym|party|dance|kuthu|fast|pump|குத்து)/ },
+  { key: "chill",     rx: /(chill|relax|sleep|night|study|calm|peace|bgm|instrumental|அமைதி|இரவு)/ },
+  { key: "sad",       rx: /(sad|emotional|alone|broken|miss|cry|சோகம்|வலி)/ }
+];
+
+function detectMoodKey(texts) {
+  for (const m of MOOD_REGEX) {
+    if (texts.some(t => m.rx.test(t))) return m.key;
+  }
+  return null;
+}
 
 function findSongsByMood(moodKey) {
   const hints = MOOD_KEYWORDS[moodKey] || [];
@@ -2472,12 +2529,46 @@ function findSongsByMood(moodKey) {
   return scored.map(x => x.idx);
 }
 
-function findSongsByVoice(rawQuery) {
-  const cleaned = rawQuery
-    .replace(/^(hey\s+rishi|rishi|ok\s+rishi|ஹே\s+ரிஷி|ரிஷி)[,\s]*/i, "")
-    .replace(/\b(play|queue|build|create|give\s+me|some|songs?|music|tracks?|playlist|mix|by|from|of|the|my|please|podu|paattu|paadal|பாட்டு|பாடல்|பாடல்கள்|போடு)\b/gi, " ")
+/* ---- request cleaning & matching ---- */
+// lower-case and drop the punctuation a recogniser may add ("Play a song." -> "play a song")
+const normCmd = s => String(s || "")
+  .toLowerCase()
+  .replace(/[.,!?;:"“”।]+/g, " ")
+  .replace(/\s+/g, " ")
+  .trim();
+
+const WAKE_RE = /^(hey\s+rishi|ok\s+rishi|okay\s+rishi|rishi|ஹே\s+ரிஷி|ரிஷி)(\s+|$)/i;
+const stripWake = s => normCmd(s).replace(WAKE_RE, "").trim();
+
+// words that can appear in a "just play something" request; if nothing else is
+// left after removing them, the request has no song name in it
+const GENERIC_FILLER = /\b(please|can|could|you|will|would|play|put|on|start|some|any|a|an|one|the|song|songs|music|track|tracks|something|anything|me|for|paattu|paadal|podu|hey|ok|okay|rishi)\b|பாட்டு|பாடல்கள்|பாடல்|போடு|ஒரு|இசை|ரிஷி|ஹே/gi;
+
+function isGenericPlayRequest(text) {
+  const t = stripWake(text);
+  if (!t) return false;
+  if (!/(play|put on|start|song|music|paattu|paadal|podu|பாட்டு|பாடல்|போடு|இசை)/i.test(t)) return false;
+  return t.replace(GENERIC_FILLER, " ").replace(/\s+/g, "") === "";
+}
+
+function cleanVoiceQuery(raw) {
+  return stripWake(raw)
+    .replace(/\b(play|queue|build|create|give\s+me|some|songs?|music|tracks?|playlist|mix|by|from|of|the|my|please|podu|paattu|paadal)\b|பாட்டு|பாடல்கள்|பாடல்|போடு/gi, " ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+// true only when the WHOLE request is exactly a song title ("Next Level"),
+// not when a title merely contains a word from it ("next song")
+function isExactTitleRequest(alts) {
+  return alts.some(alt => {
+    const q = skeleton(cleanVoiceQuery(alt));
+    return q.length >= 3 && tracks.some(t => skeleton(t.title) === q);
+  });
+}
+
+function scoreSongsByVoice(rawQuery) {
+  const cleaned = cleanVoiceQuery(rawQuery);
   if (!cleaned) return [];
 
   const phonetic = tamilToEnglishPhonetic(cleaned);
@@ -2509,13 +2600,75 @@ function findSongsByVoice(rawQuery) {
   });
 
   scored.sort((a, b) => b.score - a.score);
-  return scored.map(x => x.idx);
+  return scored;
+}
+
+function findSongsByVoice(rawQuery) {
+  return scoreSongsByVoice(rawQuery).map(x => x.idx);
+}
+
+// best scored match list across all speech-recognition alternatives
+function bestVoiceMatches(alts) {
+  let best = [];
+  for (const alt of alts) {
+    const m = scoreSongsByVoice(alt);
+    if (m.length && (!best.length || m[0].score > best[0].score)) best = m;
+  }
+  return best;
+}
+
+function pickRandomIdx() {
+  const all = tracks.map((_, i) => i);
+  const fresh = all.filter(i => i !== cur);   // avoid repeating the loaded song
+  const src = fresh.length ? fresh : all;
+  return src[Math.floor(Math.random() * src.length)];
+}
+
+function playMatches(matches) {
+  const first = matches[0].idx;
+  smartQueue = matches.slice(1, 8).map(x => x.idx);
+  const extraMsg = matches.length > 1 ? ` and queued ${Math.min(matches.length - 1, 7)} more` : "";
+  speakDj(`Playing ${cleanDisplay(tracks[first].title)}${extraMsg}.`, async () => {
+    if (await load(first)) await play();
+  });
+  showDjCard(5500);
+}
+
+function playMoodMix(moodKey) {
+  const moodTracks = findSongsByMood(moodKey).sort(() => Math.random() - 0.5);
+  smartQueue = moodTracks.slice(1, 6);
+  speakDj(`Created a ${moodKey} mix for you. Starting with ${cleanDisplay(tracks[moodTracks[0]].title)}.`, async () => {
+    if (await load(moodTracks[0])) await play();
+  });
+  showDjCard(5500);
+}
+
+/* Re-open the mic after Rishi finishes speaking, but never toggle it OFF if the
+   user already tapped it in the meantime. */
+function listenAgain() {
+  if (!isListening && !onlineRec) startHybridVoiceDj(false);
+}
+
+function getTimeBasedGreeting() {
+  const hour = new Date().getHours();
+  const ta = st.voiceLang === "ta-IN";
+  if (hour < 12) return ta ? "காலை வணக்கம்! இசை கேட்கலாமா?" : "Good morning! Ready for some music?";
+  if (hour < 17) return ta ? "மதிய வணக்கம்! என்ன பாடல் போடலாம்?" : "Good afternoon! What should we play?";
+  return ta ? "மாலை வணக்கம்! இசை கேட்கலாமா?" : "Good evening! Ready for some chill tracks?";
 }
 
 async function handleAdvancedOnlineCommand(alts) {
   const isTa = st.voiceLang === "ta-IN";
-  const primary = alts[0] || "";
-  const cmd = primary.toLowerCase().replace(/^(hey\s+rishi|rishi|ok\s+rishi)[,\s]*/i, "").trim();
+  const cleanAlts = alts.map(stripWake).filter(Boolean);
+  const cmd = cleanAlts[0] || "";
+
+  // was Rishi waiting for a mood? any command below cancels the waiting state
+  const moodTurn = waitingForMood;
+  waitingForMood = false;
+
+  // an exact song title always wins over control words, so a song called "Next"
+  // or "Back" plays instead of skipping ("next song" still skips)
+  const exactTitle = tracks.length ? isExactTitleRequest(cleanAlts) : false;
 
   if (/(show\s+lyrics|open\s+lyrics|full\s+lyrics|lyrics\s+screen)/.test(cmd)) {
     openLyricStudio();
@@ -2553,66 +2706,105 @@ async function handleAdvancedOnlineCommand(alts) {
     return;
   }
 
-  if (/(pause|stop\s+music|stop\s+song|நிறுத்து)/.test(cmd)) {
-    pause();
-    speakDj(isTa ? "இசை நிறுத்தப்பட்டது." : "Music paused.");
-    showDjCard(4000);
-    return;
-  }
-
-  if (/^(resume|continue|play\s+music|தொடர்)$/.test(cmd)) {
-    play();
-    speakDj(isTa ? "பாடல் தொடர்கிறது." : "Resuming playback.");
-    showDjCard(4000);
-    return;
-  }
-
-  if (/(next|skip|அடுத்த)/.test(cmd)) {
-    await go(1);
-    const t = tracks[cur];
-    speakDj(t ? `Up next: ${cleanDisplay(t.title)}` : "Skipping to next song.");
-    showDjCard(4000);
-    return;
-  }
-
-  if (/(previous|prev|back|முந்தைய)/.test(cmd)) {
-    prevTrack();
-    speakDj(isTa ? "முந்தைய பாடல்." : "Going back to the previous track.");
-    showDjCard(4000);
-    return;
-  }
-
-  if (/(shuffle|கலக்கு)/.test(cmd)) {
-    set({ shuffle: true });
-    sync();
-    if (tracks.length) {
-      const rnd = Math.floor(Math.random() * tracks.length);
-      if (await load(rnd)) await play();
+  if (!exactTitle) {
+    if (/(pause|stop\s+music|stop\s+song|நிறுத்து)/.test(cmd)) {
+      pause();
+      speakDj(isTa ? "இசை நிறுத்தப்பட்டது." : "Music paused.");
+      showDjCard(4000);
+      return;
     }
-    speakDj(isTa ? "பிளேலிஸ்ட் ஷஃபிள் செய்யப்பட்டது." : "Shuffle mode enabled.");
-    showDjCard(4000);
-    return;
-  }
 
-  if (/(increase\s+volume|volume\s+up|louder|சத்தம்\s+அதிகரி)/.test(cmd)) {
-    const v = Math.min(100, +st.volume + 20);
-    set({ volume: v }); sync();
-    speakDj(`Volume set to ${v} percent.`);
-    showDjCard(4000);
-    return;
-  }
+    const wantsResume =
+      /^(resume|continue|தொடர்)$/.test(cmd) ||
+      (/^play\s+music$/.test(cmd) && au.paused && au.currentSrc);
+    if (wantsResume) {
+      play();
+      speakDj(isTa ? "பாடல் தொடர்கிறது." : "Resuming playback.");
+      showDjCard(4000);
+      return;
+    }
 
-  if (/(decrease\s+volume|volume\s+down|lower\s+volume|சத்தம்\s+குறை)/.test(cmd)) {
-    const v = Math.max(10, +st.volume - 20);
-    set({ volume: v }); sync();
-    speakDj(`Volume lowered to ${v} percent.`);
-    showDjCard(4000);
-    return;
+    if (/(next|skip|அடுத்த)/.test(cmd)) {
+      await go(1);
+      const t = tracks[cur];
+      speakDj(t ? `Up next: ${cleanDisplay(t.title)}` : "Skipping to next song.");
+      showDjCard(4000);
+      return;
+    }
+
+    if (/(previous|prev|back|முந்தைய)/.test(cmd)) {
+      prevTrack();
+      speakDj(isTa ? "முந்தைய பாடல்." : "Going back to the previous track.");
+      showDjCard(4000);
+      return;
+    }
+
+    if (/(shuffle|கலக்கு)/.test(cmd)) {
+      set({ shuffle: true });
+      sync();
+      if (tracks.length) {
+        const rnd = Math.floor(Math.random() * tracks.length);
+        if (await load(rnd)) await play();
+      }
+      speakDj(isTa ? "பிளேலிஸ்ட் ஷஃபிள் செய்யப்பட்டது." : "Shuffle mode enabled.");
+      showDjCard(4000);
+      return;
+    }
+
+    if (/(increase\s+volume|volume\s+up|louder|சத்தம்\s+அதிகரி)/.test(cmd)) {
+      const v = Math.min(100, +st.volume + 20);
+      set({ volume: v }); sync();
+      speakDj(`Volume set to ${v} percent.`);
+      showDjCard(4000);
+      return;
+    }
+
+    if (/(decrease\s+volume|volume\s+down|lower\s+volume|சத்தம்\s+குறை)/.test(cmd)) {
+      const v = Math.max(10, +st.volume - 20);
+      set({ volume: v }); sync();
+      speakDj(`Volume lowered to ${v} percent.`);
+      showDjCard(4000);
+      return;
+    }
   }
 
   if (!tracks.length) {
     speakDj("Your library is empty. Please import some songs first.");
     showDjCard(4500);
+    return;
+  }
+
+  /* WE JUST ASKED "WHAT MOOD?" -> whatever was said is the mood.
+     exact song title -> that song | known mood -> mood mix | anything else -> random song */
+  if (moodTurn) {
+    if (exactTitle) {
+      const m = bestVoiceMatches(cleanAlts);
+      if (m.length) { playMatches(m); return; }
+    }
+    const moodKey = detectMoodKey(cleanAlts);
+    if (moodKey) {
+      playMoodMix(moodKey);
+      return;
+    }
+    const m = bestVoiceMatches(cleanAlts);
+    if (m.length && m[0].score >= 100) {
+      playMatches(m);
+      return;
+    }
+    const rnd = pickRandomIdx();
+    const title = cleanDisplay(tracks[rnd].title);
+    speakDj(isTa ? `உங்களுக்காக ஒரு பாடல்: ${title}` : `Playing a random song: ${title}`, async () => {
+      if (await load(rnd)) await play();
+    });
+    showDjCard(5000);
+    return;
+  }
+
+  /* "PLAY A SONG" / "PLAY SONG" / "PLAY SOME SONG" -> ASK THE MOOD, THEN LISTEN AGAIN */
+  if (cleanAlts.some(isGenericPlayRequest)) {
+    waitingForMood = true;
+    speakDj(isTa ? "என்ன மனநிலை?" : "What mood?", () => setTimeout(listenAgain, 500));
+    showDjCard(6000);
     return;
   }
 
@@ -2632,54 +2824,29 @@ async function handleAdvancedOnlineCommand(alts) {
     return;
   }
 
-  const moodMap = [
-    { key: "romantic", rx: /(romantic|love|rainy|rain|date|heart|kadhal|melody)/ },
-    { key: "energetic", rx: /(energetic|workout|gym|party|dance|mass|kuthu|fast|pump)/ },
-    { key: "chill", rx: /(chill|relax|sleep|night|study|calm|peace|bgm|instrumental)/ },
-    { key: "sad", rx: /(sad|emotional|alone|broken|miss|cry)/ }
-  ];
-  for (const m of moodMap) {
-    if (m.rx.test(cmd)) {
-      const moodTracks = findSongsByMood(m.key).sort(() => Math.random() - 0.5);
-      smartQueue = moodTracks.slice(1, 6);
-      speakDj(`Created a ${m.key} mix for you. Starting with ${cleanDisplay(tracks[moodTracks[0]].title)}.`, async () => {
-        if (await load(moodTracks[0])) await play();
-      });
-      showDjCard(5500);
-      return;
-    }
+  /* A SONG / DIRECTOR NAME -> PLAY IT DIRECTLY (exact title first, then moods, then closest match) */
+  if (exactTitle) {
+    const m = bestVoiceMatches(cleanAlts);
+    if (m.length) { playMatches(m); return; }
   }
 
-  if (/^(play\s+a\s+song|play\s+music|play\s+anything|play|surprise\s+me|பாட்டு\s+போடு)$/.test(cmd)) {
-    const rnd = Math.floor(Math.random() * tracks.length);
-    speakDj(`Playing ${cleanDisplay(tracks[rnd].title)} by ${cleanDisplay(tracks[rnd].director)}.`, async () => {
-      if (await load(rnd)) await play();
-    });
-    showDjCard(5000);
+  const moodKey = detectMoodKey(cleanAlts);
+  if (moodKey) {
+    playMoodMix(moodKey);
     return;
   }
 
-  let matches = [];
-  for (const alt of alts) {
-    matches = findSongsByVoice(alt);
-    if (matches.length) break;
+  const matches = bestVoiceMatches(cleanAlts);
+  if (matches.length) {
+    playMatches(matches);
+    return;
   }
 
-  if (matches.length) {
-    const first = matches[0];
-    smartQueue = matches.slice(1, 8);
-    const extraMsg = matches.length > 1 ? ` and queued ${Math.min(matches.length - 1, 7)} more` : "";
-    speakDj(`Playing ${cleanDisplay(tracks[first].title)}${extraMsg}.`, async () => {
-      if (await load(first)) await play();
-    });
-    showDjCard(5500);
-  } else {
-    const rnd = Math.floor(Math.random() * tracks.length);
-    speakDj(`I couldn't find ${tamilToEnglishPhonetic(primary)}, so I'm playing ${cleanDisplay(tracks[rnd].title)} instead.`, async () => {
-      if (await load(rnd)) await play();
-    });
-    showDjCard(5500);
-  }
+  const rnd = pickRandomIdx();
+  speakDj(`I couldn't find ${tamilToEnglishPhonetic(alts[0] || "")}, so I'm playing ${cleanDisplay(tracks[rnd].title)} instead.`, async () => {
+    if (await load(rnd)) await play();
+  });
+  showDjCard(5500);
 }
 
 /* UNIFIED HYBRID ENTRYPOINT */
@@ -2690,6 +2857,16 @@ function startHybridVoiceDj(targetSearchBar = false) {
   }
 
   updateNetworkModeBadge();
+
+  // Time-aware greeting on the first tap of the session (online mode only),
+  // then the mic opens by itself
+  if (!targetSearchBar && !sessionGreeted && navigator.onLine && SR) {
+    sessionGreeted = true;
+    speakDj(getTimeBasedGreeting(), () => setTimeout(listenAgain, 500));
+    showDjCard(4000);
+    return;
+  }
+
   const wasPlaying = !au.paused;
   if (wasPlaying) {
     userPaused = true;
@@ -2715,7 +2892,9 @@ function startHybridVoiceDj(targetSearchBar = false) {
     $("mic").classList.add("on");
     if (!targetSearchBar) {
       $("rvdj-heard").textContent = st.voiceLang === "ta-IN" ? "🎧 கேட்கிறேன்..." : "🎧 Listening...";
-      $("rvdj-reply").textContent = "Say a song, music director, mood, or 'show lyrics'";
+      $("rvdj-reply").textContent = waitingForMood
+        ? "What mood? (happy, sad, romantic, chill, mass...)"
+        : "Say a song, music director, mood, or 'show lyrics'";
       showDjCard();
     } else {
       $("q").placeholder = "Listening...";
@@ -2741,7 +2920,9 @@ function startHybridVoiceDj(targetSearchBar = false) {
   };
 
   onlineRec.onerror = err => {
+    if (err && err.error === "aborted") return;
     stopAllVoiceListeners();
+    waitingForMood = false;
     $("q").placeholder = "Search songs or directors...";
     $("rvdj-reply").textContent = err.error === "not-allowed"
       ? "Allow microphone access in Chrome."
