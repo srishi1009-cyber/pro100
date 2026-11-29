@@ -1,7 +1,7 @@
 "use strict";
 
 /* ============================================================
-   RISHI MUSIC — FULL ENGINE (merged + fixed + AI Voice DJ + Live AI Lyrics)
+   RISHI MUSIC — PRO UNKILLABLE BACKGROUND & INSTANT AIRPODS ENGINE
    ============================================================ */
 
 /* 1. SERVICE WORKER */
@@ -93,6 +93,7 @@ const BATCH_SIZE = 40;
 let renderedCount = 0;
 let filteredTrackIndices = [];
 let wakeLock = null;
+let keepAliveAudio = null;
 
 /* 4. DOM */
 const audio = document.getElementById("audioEl");
@@ -177,7 +178,7 @@ function getNextUnplayedIndex() {
     return unplayed[Math.floor(Math.random() * unplayed.length)];
 }
 
-/* 6. UNKILLABLE BACKGROUND ENGINE + AIRPODS / BOAT ROCKERZ MEDIA SESSION */
+/* 6. ADVANCED BACKGROUND ENGINE & INSTANT AIRPODS / BLUETOOTH MEDIA SESSION */
 async function requestWakeLock() {
     try {
         if ("wakeLock" in navigator && !wakeLock) {
@@ -185,6 +186,28 @@ async function requestWakeLock() {
             wakeLock.addEventListener("release", function () { wakeLock = null; });
         }
     } catch (_) {}
+}
+
+// Silent Keep-Alive Tick prevents Android from terminating audio threads in background
+function initKeepAliveStream() {
+    if (keepAliveAudio) return;
+    try {
+        keepAliveAudio = new Audio("data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEAQB8AAEAfAAABAAgAZGF0YQQAAAAAAA==");
+        keepAliveAudio.loop = true;
+        keepAliveAudio.volume = 0.001;
+    } catch (_) {}
+}
+
+function playKeepAlive() {
+    if (keepAliveAudio && !audio.paused) {
+        keepAliveAudio.play().catch(function () {});
+    }
+}
+
+function pauseKeepAlive() {
+    if (keepAliveAudio) {
+        keepAliveAudio.pause();
+    }
 }
 
 function syncMediaPosition() {
@@ -203,12 +226,27 @@ function syncMediaPosition() {
 
 function registerMediaHandlers() {
     if (!("mediaSession" in navigator)) return;
+    
+    // Instant response action handlers for AirPods / Bluetooth controls
     const handlers = {
-        play: function () { userManuallyPaused = false; playCurrentTrack(); },
-        pause: function () { pauseCurrentTrack(); },
-        stop: function () { pauseCurrentTrack(); },
-        nexttrack: function () { userManuallyPaused = false; advanceToNextTrack(); },
-        previoustrack: function () { userManuallyPaused = false; playPreviousTrack(); },
+        play: async function () { 
+            userManuallyPaused = false; 
+            await playCurrentTrack(); 
+        },
+        pause: function () { 
+            pauseCurrentTrack(); 
+        },
+        stop: function () { 
+            pauseCurrentTrack(); 
+        },
+        nexttrack: async function () { 
+            userManuallyPaused = false; 
+            await advanceToNextTrack(); 
+        },
+        previoustrack: async function () { 
+            userManuallyPaused = false; 
+            await playPreviousTrack(); 
+        },
         seekto: function (e) {
             if (e.seekTime != null && Number.isFinite(e.seekTime)) {
                 audio.currentTime = e.seekTime;
@@ -216,6 +254,7 @@ function registerMediaHandlers() {
             }
         }
     };
+
     Object.keys(handlers).forEach(function (action) {
         try { navigator.mediaSession.setActionHandler(action, handlers[action]); } catch (_) {}
     });
@@ -228,7 +267,7 @@ function updateMediaSession(track) {
             title: track.title,
             artist: track.director,
             album: "Rishi Music",
-            artwork: [{ src: "./icon-512.png", sizes: "512x512", type: "image/png" }]
+            artwork: [{ src: "./icon-512.png?v=3", sizes: "512x512", type: "image/png" }]
         });
         registerMediaHandlers();
         syncMediaPosition();
@@ -254,6 +293,7 @@ async function loadTrackSource(index) {
     audio.load();
 
     audio.playbackRate = Number(appSettings.speed) || 1;
+    audio.volume = Math.max(0, Math.min(1, Number(appSettings.volume) / 100));
     dockTitle.textContent = track.title;
     dockSubtitle.textContent = track.director;
     currentTimeEl.textContent = "0:00";
@@ -277,7 +317,9 @@ async function playCurrentTrack() {
     if (!track) return;
     userManuallyPaused = false;
     try {
+        initKeepAliveStream();
         await audio.play();
+        playKeepAlive();
         setPlayIconState(true);
         syncMediaPosition();
         requestWakeLock();
@@ -291,6 +333,7 @@ async function playCurrentTrack() {
 function pauseCurrentTrack() {
     userManuallyPaused = true;
     audio.pause();
+    pauseKeepAlive();
     setPlayIconState(false);
     syncMediaPosition();
     renderTrackList(false);
@@ -347,6 +390,7 @@ function reclaimPlaybackFocus() {
     if (!userManuallyPaused && !audio.ended && !isSwitchingSong && currentTrackIndex >= 0) {
         if (audio.paused) {
             audio.play().then(function () {
+                playKeepAlive();
                 setPlayIconState(true);
                 syncMediaPosition();
             }).catch(function () {});
@@ -356,7 +400,7 @@ function reclaimPlaybackFocus() {
 
 audio.addEventListener("pause", function () {
     if (!userManuallyPaused && !audio.ended && !isSwitchingSong) {
-        setTimeout(reclaimPlaybackFocus, 150);
+        setTimeout(reclaimPlaybackFocus, 100);
     } else {
         syncMediaPosition();
     }
@@ -383,7 +427,7 @@ setInterval(function () {
         reclaimPlaybackFocus();
         syncMediaPosition();
     }
-}, 1000);
+}, 800);
 
 document.addEventListener("visibilitychange", function () {
     if (!userManuallyPaused && currentTrackIndex >= 0) {
